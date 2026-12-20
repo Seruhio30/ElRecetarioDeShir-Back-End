@@ -27,10 +27,15 @@ public record RecipeImportOverrides(
             RecipeDifficulty difficulty,
             Integer timeMinutes,
             Boolean allowMissingImage,
+ RecipeImportReconciliationPolicy reconciliationPolicy,
             List<String> resolvedWarnings,
             List<IngredientOverride> ingredients) {
 
-        public RecipeOverride {
+        public RecipeOverride(Boolean approved, String name, String cuisine, RecipeCategory category, String countryCode, RecipeType type, RecipeDifficulty difficulty, Integer timeMinutes, Boolean allowMissingImage, List<String> resolvedWarnings, List<IngredientOverride> ingredients) {
+ this(approved, name, cuisine, category, countryCode, type, difficulty, timeMinutes, allowMissingImage, null, resolvedWarnings, ingredients);
+ }
+
+ public RecipeOverride {
             resolvedWarnings = resolvedWarnings == null
                     ? List.of()
                     : List.copyOf(resolvedWarnings);

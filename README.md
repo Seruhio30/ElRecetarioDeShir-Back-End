@@ -132,9 +132,9 @@ The Excel recipe import pipeline reads the canonical recipe workbook, applies de
 The canonical workbook remains external to Git. For local validation:
 
 ```bash
-RECIPE_EXCEL_PATH=/mnt/c/Users/sherr/Downloads/Recetas.xlsx
-EXCEL_RECIPE_IMPORT_OVERRIDES="$PWD/config/recipe-import-overrides.json"
-EXCEL_RECIPE_LEGACY_CATALOG="$PWD/src/test/resources/legacy/recipes.json"
+export RECIPE_EXCEL_PATH="$HOME/.local/share/elrecetariodeshir/imports/Recetas.xlsx"
+export EXCEL_RECIPE_IMPORT_OVERRIDES="$PWD/config/recipe-import-overrides.json"
+export EXCEL_RECIPE_LEGACY_CATALOG="$PWD/src/test/resources/legacy/recipes.json"
 ```
 
 Import execution is explicitly gated by the `excel-import` Spring profile and `EXCEL_RECIPE_IMPORT_ENABLED=true`.
@@ -149,7 +149,7 @@ target/recipe-import-dry-run.json
 
 The current reviewed dataset contains 62 approved Excel recipes with no unresolved review warnings. The canonical workbook contains 60 embedded recipe images; two reviewed recipes are explicitly allowed to remain without an image.
 
-The dry-run also compares workbook identities against the versioned legacy recipe catalog. The current catalog contains 12 known name-and-slug collisions. These collisions are reported separately from database `CONFLICT` and `PARTIAL_STATE` results and block real import execution.
+The dry-run also compares workbook identities against the versioned legacy recipe catalog. The current catalog contains 12 known name-and-slug collisions. Historical collisions are reported separately. Only unresolved collisions, conflicts and partial states block import execution.
 
 Approved imports are designed to:
 
@@ -157,9 +157,17 @@ Approved imports are designed to:
 - preserve structured yield, ingredients, steps and reviewed display text;
 - import supported embedded workbook images;
 - remain idempotent through aggregate comparison;
-- distinguish `NEW`, `ALREADY_IMPORTED`, `CONFLICT` and `PARTIAL_STATE`;
+- distinguish `NEW`, `ALREADY_IMPORTED`, `REPLACE_WITH_EXCEL`, `KEEP_LEGACY`, `CONFLICT` and `PARTIAL_STATE`;
 - clean up newly created media when a transaction rolls back.
 
 Human review decisions live in `config/recipe-import-overrides.json`; recipe metadata is no longer hardcoded in Java.
 
-No real Excel recipe import against `elrecetariodeshir_db` was executed while establishing this pipeline. Validation used only the guarded `elrecetariodeshir_test` database and dry-run mode.
+On 2026-12-20, the development database import completed successfully:
+- 49 new recipes.
+- 7 existing recipes updated without changing their identity or lifecycle.
+- 6 legacy recipes preserved.
+- Zero conflicts, pending reviews or partial states.
+- Post-import dry-run: 56 already imported, 6 kept legacy, zero new recipes and zero replacements.
+- Full test suite: 169 tests passed.
+
+Automated tests must continue to use the isolated `elrecetariodeshir_test` database.

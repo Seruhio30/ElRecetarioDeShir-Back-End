@@ -79,6 +79,20 @@ public class RecipeExcelImportService {
                         workbookPath,
                         entry.candidate(),
                         createdStorageKeys));
+            } else if (entry.status() == RecipeImportPlan.Status.REPLACE_WITH_EXCEL) {
+                Recipe recipe = existing.stream()
+                        .filter(item -> entry.existingRecipeId().equals(item.getId()))
+                        .findFirst()
+                        .orElseThrow(() -> new RecipeImportReviewException(
+                                "Recipe selected for replacement was not found"));
+
+                replaceAggregate(
+                        workbookPath,
+                        entry.candidate(),
+                        recipe,
+                        createdStorageKeys);
+
+                toImport.add(recipe);
             }
         }
 
@@ -89,11 +103,13 @@ public class RecipeExcelImportService {
         }
 
         return new RecipeExcelImportResult(
-                toImport.size(),
+                plan.newRecipes(),
                 plan.alreadyImported(),
                 plan.pending(),
                 plan.conflicts(),
-                plan.partialStates());
+                plan.partialStates(),
+                plan.replaceWithExcel(),
+                plan.keepLegacy());
     }
 
     private Recipe createAggregate(
@@ -111,6 +127,43 @@ public class RecipeExcelImportService {
                 source.difficulty(),
                 source.timeMinutes(),
                 RecipeStatus.DRAFT);
+
+        populateAggregate(workbookPath, source, recipe, createdStorageKeys);
+
+        return recipe;
+    }
+
+    private void replaceAggregate(
+            Path workbookPath,
+            ReviewedRecipeImportCandidate source,
+            Recipe recipe,
+            List<String> createdStorageKeys) {
+
+        recipe.setName(source.finalName());
+        recipe.setCuisine(source.cuisine());
+        recipe.setCategory(source.category());
+        recipe.setCountryCode(source.countryCode());
+        recipe.setType(source.type());
+        recipe.setDifficulty(source.difficulty());
+        recipe.setTime(source.timeMinutes());
+
+        recipe.clearIngredients();
+        recipe.clearSteps();
+
+        if (source.imageExists()) {
+            List.copyOf(recipe.getImages()).forEach(recipe::removeImage);
+        }
+
+        recipeRepository.flush();
+
+        populateAggregate(workbookPath, source, recipe, createdStorageKeys);
+    }
+
+    private void populateAggregate(
+            Path workbookPath,
+            ReviewedRecipeImportCandidate source,
+            Recipe recipe,
+            List<String> createdStorageKeys) {
 
         applyYield(source, recipe);
 
@@ -135,8 +188,6 @@ public class RecipeExcelImportService {
                 source,
                 recipe,
                 createdStorageKeys);
-
-        return recipe;
     }
 
     private void addImageIfPresent(
@@ -235,6 +286,11 @@ public class RecipeExcelImportService {
             Recipe recipe) {
 
         if (source.yield() == null) {
+            recipe.setYieldQuantity(null);
+            recipe.setYieldMin(null);
+            recipe.setYieldMax(null);
+            recipe.setYieldUnit(null);
+            recipe.setYieldDisplay(null);
             return;
         }
 

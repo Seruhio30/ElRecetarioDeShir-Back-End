@@ -6,6 +6,8 @@ public record RecipeImportPlan(
         int detected,
         int approved,
         int pending,
+ int replaceWithExcel,
+ int keepLegacy,
         int newRecipes,
         int alreadyImported,
         int conflicts,
@@ -21,6 +23,8 @@ public record RecipeImportPlan(
     }
 
     public enum Status {
+ REPLACE_WITH_EXCEL,
+ KEEP_LEGACY,
         PENDING_REVIEW,
         NEW,
         ALREADY_IMPORTED,
