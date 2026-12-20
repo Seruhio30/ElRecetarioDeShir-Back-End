@@ -64,6 +64,9 @@ public class RecipeExcelImportRunner implements ApplicationRunner {
                 "Excel recipe legacy collisions: {}",
                 report.legacyCollisionCount());
 
+        LOGGER.info("Blocking legacy collisions: {}",
+                report.blockingLegacyCollisionCount());
+
         if (properties.isDryRun()) {
             Path reportPath = requiredPathValue(
                     properties.getReport(),
@@ -81,9 +84,10 @@ public class RecipeExcelImportRunner implements ApplicationRunner {
 
         if (plan.conflicts() > 0
                 || plan.partialStates() > 0
-                || report.legacyCollisionCount() > 0) {
+                || plan.pending() > 0
+                || report.blockingLegacyCollisionCount() > 0) {
             throw new RecipeImportReviewException(
-                    "Excel recipe import cannot continue with conflicts, partial states, or legacy collisions");
+                    "Excel recipe import cannot continue with conflicts, partial states, pending reviews, or blocking legacy collisions");
         }
 
         var candidates = plan.entries().stream()
@@ -96,8 +100,10 @@ public class RecipeExcelImportRunner implements ApplicationRunner {
                         candidates);
 
         LOGGER.info(
-                "Excel recipe import finished: imported={}, alreadyImported={}, pending={}, conflicts={}, partialStates={}",
+                "Excel recipe import finished: imported={}, replaced={}, keptLegacy={}, alreadyImported={}, pending={}, conflicts={}, partialStates={}",
                 result.imported(),
+                result.replaced(),
+                result.keptLegacy(),
                 result.skippedAlreadyImported(),
                 result.pending(),
                 result.conflicts(),
@@ -106,11 +112,13 @@ public class RecipeExcelImportRunner implements ApplicationRunner {
 
     private void logPlan(RecipeImportPlan plan) {
         LOGGER.info(
-                "Excel recipe import plan: detected={}, approved={}, pending={}, new={}, alreadyImported={}, conflicts={}, partialStates={}, withImage={}, withoutImage={}, ingredients={}, steps={}",
+                "Excel recipe import plan: detected={}, approved={}, pending={}, new={}, replaceWithExcel={}, keepLegacy={}, alreadyImported={}, conflicts={}, partialStates={}, withImage={}, withoutImage={}, ingredients={}, steps={}",
                 plan.detected(),
                 plan.approved(),
                 plan.pending(),
                 plan.newRecipes(),
+                plan.replaceWithExcel(),
+                plan.keepLegacy(),
                 plan.alreadyImported(),
                 plan.conflicts(),
                 plan.partialStates(),

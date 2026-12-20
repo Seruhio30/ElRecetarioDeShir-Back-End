@@ -102,6 +102,24 @@ public final class RecipeExcelImportPlanner {
                     "Existing recipe matches approved import candidate.");
         }
 
+        if (candidate.reconciliationPolicy()
+                == RecipeImportReconciliationPolicy.PREFER_EXCEL) {
+            return new RecipeImportPlan.Entry(
+                    candidate,
+                    RecipeImportPlan.Status.REPLACE_WITH_EXCEL,
+                    existing.getId(),
+                    "Approved policy prefers Excel.");
+        }
+
+        if (candidate.reconciliationPolicy()
+                == RecipeImportReconciliationPolicy.PREFER_LEGACY) {
+            return new RecipeImportPlan.Entry(
+                    candidate,
+                    RecipeImportPlan.Status.KEEP_LEGACY,
+                    existing.getId(),
+                    "Approved policy preserves legacy.");
+        }
+
         return new RecipeImportPlan.Entry(
                 candidate,
                 RecipeImportPlan.Status.PARTIAL_STATE,
@@ -113,8 +131,9 @@ public final class RecipeExcelImportPlanner {
             ReviewedRecipeImportCandidate candidate,
             Recipe existing) {
 
-        if (existing.getStatus()
-                        != com.elrecetariodeshir.backend.recipe.RecipeStatus.DRAFT
+        if ((candidate.reconciliationPolicy() == null
+                    && existing.getStatus()
+                        != com.elrecetariodeshir.backend.recipe.RecipeStatus.DRAFT)
                 || !java.util.Objects.equals(
                         candidate.cuisine(),
                         existing.getCuisine())
@@ -148,14 +167,11 @@ public final class RecipeExcelImportPlanner {
                     && existing.getYieldDisplay() == null;
         }
 
-        return java.util.Objects.equals(
-                        source.quantity(),
+        return decimalEquals(source.quantity(),
                         existing.getYieldQuantity())
-                && java.util.Objects.equals(
-                        source.min(),
+                && decimalEquals(source.min(),
                         existing.getYieldMin())
-                && java.util.Objects.equals(
-                        source.max(),
+                && decimalEquals(source.max(),
                         existing.getYieldMax())
                 && source.unit() == existing.getYieldUnit()
                 && java.util.Objects.equals(
@@ -183,11 +199,9 @@ public final class RecipeExcelImportPlanner {
                     || !java.util.Objects.equals(
                             source.ingredientName(),
                             actual.getIngredientName())
-                    || !java.util.Objects.equals(
-                            source.quantity(),
+                    || !decimalEquals(source.quantity(),
                             actual.getQuantity())
-                    || !java.util.Objects.equals(
-                            source.quantityMax(),
+                    || !decimalEquals(source.quantityMax(),
                             actual.getQuantityMax())
                     || source.unit() != actual.getUnit()
                     || !java.util.Objects.equals(
@@ -230,6 +244,14 @@ public final class RecipeExcelImportPlanner {
         return true;
     }
 
+    private boolean decimalEquals(
+            java.math.BigDecimal first,
+            java.math.BigDecimal second) {
+        return first == null
+                ? second == null
+                : second != null && first.compareTo(second) == 0;
+    }
+
     private boolean sameRecipe(Recipe first, Recipe second) {
         if (first.getId() != null && second.getId() != null) {
             return first.getId().equals(second.getId());
@@ -247,6 +269,8 @@ public final class RecipeExcelImportPlanner {
                 .count();
 
         int pending = count(entries, RecipeImportPlan.Status.PENDING_REVIEW);
+        int replaceWithExcel = count(entries, RecipeImportPlan.Status.REPLACE_WITH_EXCEL);
+        int keepLegacy = count(entries, RecipeImportPlan.Status.KEEP_LEGACY);
         int newRecipes = count(entries, RecipeImportPlan.Status.NEW);
         int alreadyImported = count(
                 entries,
@@ -276,6 +300,8 @@ public final class RecipeExcelImportPlanner {
                 entries.size(),
                 approved,
                 pending,
+                replaceWithExcel,
+                keepLegacy,
                 newRecipes,
                 alreadyImported,
                 conflicts,

@@ -122,9 +122,114 @@ class RecipeExcelImportPlannerTests {
                 .isEqualTo(RecipeImportPlan.Status.PARTIAL_STATE);
     }
 
+    @Test
+    void preferExcelAuthorizesReplacement() {
+        var candidate = candidate("paella-valenciana", "Paella Valenciana",
+                RecipeImportReconciliationPolicy.PREFER_EXCEL);
+        var existing = recipe("paella-valenciana", "Paella Valenciana",
+                RecipeCategory.NATIONAL);
+
+        var plan = planner.plan(List.of(candidate), List.of(existing));
+
+        assertThat(plan.replaceWithExcel()).isEqualTo(1);
+        assertThat(plan.partialStates()).isZero();
+        assertThat(plan.entries().getFirst().status())
+                .isEqualTo(RecipeImportPlan.Status.REPLACE_WITH_EXCEL);
+    }
+
+    @Test
+    void preferLegacyPreservesExistingRecipe() {
+        var candidate = candidate("paella-valenciana", "Paella Valenciana",
+                RecipeImportReconciliationPolicy.PREFER_LEGACY);
+        var existing = recipe("paella-valenciana", "Paella Valenciana",
+                RecipeCategory.NATIONAL);
+
+        var plan = planner.plan(List.of(candidate), List.of(existing));
+
+        assertThat(plan.keepLegacy()).isEqualTo(1);
+        assertThat(plan.partialStates()).isZero();
+        assertThat(plan.entries().getFirst().status())
+                .isEqualTo(RecipeImportPlan.Status.KEEP_LEGACY);
+    }
+
+    @Test
+    void reconciliationPolicyDoesNotBypassIdentityConflict() {
+        var candidate = candidate("paella-valenciana", "Paella Valenciana",
+                RecipeImportReconciliationPolicy.PREFER_EXCEL);
+        var existing = recipe("paella-valenciana", "Otro nombre",
+                RecipeCategory.INTERNATIONAL);
+
+        var plan = planner.plan(List.of(candidate), List.of(existing));
+
+        assertThat(plan.conflicts()).isEqualTo(1);
+        assertThat(plan.replaceWithExcel()).isZero();
+    }
+
+    @Test
+    void matchingAggregateWithPolicyIsAlreadyImported() {
+        var candidate = candidate("paella-valenciana", "Paella Valenciana",
+                RecipeImportReconciliationPolicy.PREFER_EXCEL);
+        var existing = recipe("paella-valenciana", "Paella Valenciana",
+                RecipeCategory.INTERNATIONAL);
+
+        var plan = planner.plan(List.of(candidate), List.of(existing));
+
+        assertThat(plan.alreadyImported()).isEqualTo(1);
+        assertThat(plan.replaceWithExcel()).isZero();
+    }
+
+    @Test
+    void approvedHistoricalCollisionIsNotBlocking() {
+        var candidate = candidate("paella-valenciana", "Paella Valenciana",
+                RecipeImportReconciliationPolicy.PREFER_EXCEL);
+        var existing = recipe("paella-valenciana", "Paella Valenciana",
+                RecipeCategory.NATIONAL);
+
+        org.springframework.test.util.ReflectionTestUtils
+                .setField(existing, "id", 123L);
+
+        var plan = planner.plan(List.of(candidate), List.of(existing));
+
+        var collision = new RecipeLegacyCollision(
+                candidate.sourceSheet(), candidate.finalName(),
+                candidate.slug(), existing.getName(),
+                RecipeLegacyCollision.MatchType.NAME_AND_SLUG);
+
+        var report = new RecipeExcelDryRunReport(
+                plan, 1, List.of(collision));
+
+        assertThat(report.legacyCollisionCount()).isEqualTo(1);
+        assertThat(report.blockingLegacyCollisionCount()).isZero();
+    }
+
+    @Test
+    void historicalCollisionWithoutExistingRecipeRemainsBlocking() {
+        var candidate = candidate("paella-valenciana", "Paella Valenciana",
+                RecipeImportReconciliationPolicy.PREFER_LEGACY);
+
+        var plan = planner.plan(List.of(candidate), List.of());
+
+        var collision = new RecipeLegacyCollision(
+                candidate.sourceSheet(), candidate.finalName(),
+                candidate.slug(), candidate.finalName(),
+                RecipeLegacyCollision.MatchType.NAME_AND_SLUG);
+
+        var report = new RecipeExcelDryRunReport(
+                plan, 1, List.of(collision));
+
+        assertThat(report.blockingLegacyCollisionCount()).isEqualTo(1);
+    }
+
     private ReviewedRecipeImportCandidate candidate(
             String slug,
             String name) {
+        return candidate(slug, name, null);
+    }
+
+    private ReviewedRecipeImportCandidate candidate(
+            String slug,
+            String name,
+            RecipeImportReconciliationPolicy policy) {
 
         return new ReviewedRecipeImportCandidate(
                 "Recetas.xlsx",
@@ -156,6 +261,7 @@ class RecipeExcelImportPlannerTests {
                 null,
                 false,
                 true,
+                policy,
                 List.of(),
                 List.of(),
                 List.of(),

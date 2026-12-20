@@ -235,6 +235,34 @@ class RecipeExcelImportServiceTests {
         assertThat(image.getAltText())
                 .isEqualTo("Excel Image Import Test");
         assertThat(image.isPrimaryImage()).isTrue();
+
+        String originalStorageKey = image.getStorageKey();
+        Long originalId = persisted.getId();
+
+        var replacement = new ReviewedRecipeImportCandidate(
+                candidate.sourceWorkbook(), candidate.sourceSheet(),
+                candidate.sourceRecipeNumber(), candidate.sourceFingerprint(),
+                candidate.originalName(), candidate.finalName(), candidate.slug(),
+                candidate.cuisine(), RecipeCategory.NATIONAL,
+                candidate.countryCode(), candidate.type(), candidate.difficulty(),
+                candidate.timeMinutes(), candidate.yield(), candidate.ingredients(),
+                candidate.steps(), candidate.imageReference(), true, false,
+                RecipeImportReconciliationPolicy.PREFER_EXCEL,
+                candidate.originalWarnings(), candidate.resolvedWarnings(),
+                candidate.unresolvedWarnings(), candidate.status());
+
+        var replacementResult = importService.importApproved(
+                WORKBOOK, List.of(replacement));
+
+        entityManager.clear();
+
+        var updated = recipeRepository.findById(originalId).orElseThrow();
+
+        assertThat(replacementResult.replaced()).isEqualTo(1);
+        assertThat(updated.getImages()).hasSize(1);
+        assertThat(updated.getImages().getFirst().getStorageKey())
+                .isNotEqualTo(originalStorageKey);
+        assertThat(updated.getImages().getFirst().isPrimaryImage()).isTrue();
     }
 
     @Test
@@ -312,7 +340,82 @@ class RecipeExcelImportServiceTests {
                 .hasSize(1);
     }
 
+    @Autowired
+    private jakarta.persistence.EntityManager entityManager;
+
+    @Test
+    void replacesExistingRecipeWithoutChangingIdentityOrLifecycle() {
+        Recipe existing = new Recipe(
+                "excel-replace-test", "Excel Import Test", null,
+                RecipeCategory.NATIONAL, "CR", RecipeType.DESSERT,
+                RecipeDifficulty.EASY, 20, RecipeStatus.PUBLISHED);
+
+        existing.addStep(new com.elrecetariodeshir.backend.recipe.RecipeStep(
+                0, "Preparacion anterior."));
+
+        recipeRepository.saveAndFlush(existing);
+        Long originalId = existing.getId();
+
+        var candidate = candidate("excel-replace-test",
+                RecipeImportReconciliationPolicy.PREFER_EXCEL);
+
+        var result = importService.importApproved(WORKBOOK, List.of(candidate));
+
+        entityManager.clear();
+
+        var persisted = recipeRepository.findById(originalId).orElseThrow();
+
+        assertThat(result.replaced()).isEqualTo(1);
+        assertThat(result.imported()).isZero();
+        assertThat(persisted.getStatus()).isEqualTo(RecipeStatus.PUBLISHED);
+        assertThat(persisted.getCategory()).isEqualTo(RecipeCategory.INTERNATIONAL);
+        assertThat(persisted.getIngredients()).hasSize(2);
+        assertThat(persisted.getSteps()).hasSize(2);
+        assertThat(persisted.getYieldMin()).isEqualByComparingTo("8");
+
+        var second = importService.importApproved(WORKBOOK, List.of(candidate));
+
+        assertThat(second.replaced()).isZero();
+        assertThat(second.skippedAlreadyImported()).isEqualTo(1);
+    }
+
+    @Test
+    void preservesExistingRecipeWhenLegacyIsPreferred() {
+        Recipe existing = new Recipe(
+                "excel-keep-test", "Excel Import Test", null,
+                RecipeCategory.NATIONAL, "CR", RecipeType.DESSERT,
+                RecipeDifficulty.EASY, 20, RecipeStatus.PUBLISHED);
+
+        existing.addStep(new com.elrecetariodeshir.backend.recipe.RecipeStep(
+                0, "Preparacion anterior."));
+
+        recipeRepository.saveAndFlush(existing);
+        Long originalId = existing.getId();
+
+        var candidate = candidate("excel-keep-test",
+                RecipeImportReconciliationPolicy.PREFER_LEGACY);
+
+        var result = importService.importApproved(WORKBOOK, List.of(candidate));
+
+        entityManager.clear();
+
+        var persisted = recipeRepository.findById(originalId).orElseThrow();
+
+        assertThat(result.keptLegacy()).isEqualTo(1);
+        assertThat(result.replaced()).isZero();
+        assertThat(result.imported()).isZero();
+        assertThat(persisted.getCategory()).isEqualTo(RecipeCategory.NATIONAL);
+        assertThat(persisted.getSteps()).hasSize(1);
+        assertThat(persisted.getSteps().getFirst().getInstruction())
+                .isEqualTo("Preparacion anterior.");
+    }
+
     private ReviewedRecipeImportCandidate candidate(String slug) {
+        return candidate(slug, null);
+    }
+
+    private ReviewedRecipeImportCandidate candidate(
+            String slug, RecipeImportReconciliationPolicy policy) {
         return new ReviewedRecipeImportCandidate(
                 "Recetas.xlsx",
                 "99. Excel Import Test",
@@ -362,6 +465,7 @@ class RecipeExcelImportServiceTests {
                 null,
                 false,
                 true,
+                policy,
                 List.of(),
                 List.of(),
                 List.of(),

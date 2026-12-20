@@ -5,5 +5,7 @@ public record RecipeExcelImportResult(
         int skippedAlreadyImported,
         int pending,
         int conflicts,
-        int partialStates) {
+        int partialStates,
+        int replaced,
+        int keptLegacy) {
 }

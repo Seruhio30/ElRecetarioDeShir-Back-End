@@ -101,42 +101,48 @@
       "countryCode": "ES",
       "type": "MAIN_COURSE",
       "category": "INTERNATIONAL",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_EXCEL"
     },
     "40. Quiche Lorraine": {
       "approved": true,
       "countryCode": "FR",
       "type": "MAIN_COURSE",
       "category": "INTERNATIONAL",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_LEGACY"
     },
     "41. Papa a la Huancaína": {
       "approved": true,
       "countryCode": "PE",
       "type": "SIDE_DISH",
       "category": "INTERNATIONAL",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_LEGACY"
     },
     "42. Arroz Chaufa": {
       "approved": true,
       "countryCode": "PE",
       "type": "MAIN_COURSE",
       "category": "INTERNATIONAL",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_EXCEL"
     },
     "43. Causa Limeña": {
       "approved": true,
       "countryCode": "PE",
       "type": "SIDE_DISH",
       "category": "INTERNATIONAL",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_EXCEL"
     },
     "44. Totopos": {
       "approved": true,
       "countryCode": "MX",
       "type": "SIDE_DISH",
       "category": "INTERNATIONAL",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_EXCEL"
     },
     "45. Salsa Roja": {
       "approved": true,
@@ -155,28 +161,32 @@
       "category": "INTERNATIONAL",
       "countryCode": "MX",
       "type": "SAUCE",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_LEGACY"
     },
     "47. Carne al Pastor": {
       "approved": true,
       "countryCode": "MX",
       "type": "MAIN_COURSE",
       "category": "INTERNATIONAL",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_LEGACY"
     },
     "48. Chilaquiles": {
       "approved": true,
       "countryCode": "MX",
       "type": "MAIN_COURSE",
       "category": "INTERNATIONAL",
-      "difficulty": "EASY"
+      "difficulty": "EASY",
+      "reconciliationPolicy": "PREFER_EXCEL"
     },
     "49. Huaraches": {
       "approved": true,
       "countryCode": "MX",
       "type": "MAIN_COURSE",
       "category": "INTERNATIONAL",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_EXCEL"
     },
     "53. Croissant de Mantequilla": {
       "approved": true,
@@ -405,7 +415,8 @@
       "category": "INTERNATIONAL",
       "countryCode": "MX",
       "type": "SAUCE",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_LEGACY"
     },
     "50. Quesadilla": {
       "approved": true,
@@ -426,7 +437,8 @@
       "category": "NATIONAL",
       "countryCode": "CR",
       "type": "MAIN_COURSE",
-      "difficulty": "MEDIUM"
+      "difficulty": "MEDIUM",
+      "reconciliationPolicy": "PREFER_LEGACY"
     },
     "54. Conchas de Chocolate": {
       "approved": true,
@@ -475,7 +487,8 @@
       "category": "INTERNATIONAL",
       "type": "DESSERT",
       "difficulty": "MEDIUM",
-      "countryCode": "US"
+      "countryCode": "US",
+      "reconciliationPolicy": "PREFER_EXCEL"
     },
     "61. Rollos de pizza": {
       "approved": true,
