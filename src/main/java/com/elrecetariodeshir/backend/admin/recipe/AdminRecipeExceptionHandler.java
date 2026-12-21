@@ -9,13 +9,17 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice(assignableTypes = AdminRecipeController.class)
+@RestControllerAdvice(assignableTypes = {
+        AdminRecipeController.class,
+        com.elrecetariodeshir.backend.shopping.RecipeShoppingController.class
+})
 public class AdminRecipeExceptionHandler {
 
     @ExceptionHandler({
             AdminRecipeValidationException.class,
             MethodArgumentNotValidException.class,
             MethodArgumentTypeMismatchException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
             HttpMessageNotReadableException.class
     })
     public ResponseEntity<AdminRecipeErrorResponse> handleBadRequest(
