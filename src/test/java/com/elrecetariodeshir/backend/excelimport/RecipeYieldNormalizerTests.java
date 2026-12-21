@@ -100,4 +100,24 @@ class RecipeYieldNormalizerTests {
                 new BigDecimal("6"));
         assertThat(result.yield().unit()).isNull();
     }
+
+    @Test
+    void recognizesExplicitServingLabel() {
+        var result = RecipeYieldNormalizer.normalize(
+                "Numero de Porciones: 6");
+
+        assertThat(result.deterministic()).isTrue();
+        assertThat(result.yield().quantity()).isEqualByComparingTo("6");
+        assertThat(result.yield().unit()).isEqualTo(RecipeYieldUnit.SERVING);
+    }
+
+    @Test
+    void recognizesServingLabelWithWorkbookSpaces() {
+        var result = RecipeYieldNormalizer.normalize(
+                "Numero de Porciones: \u00a0\u00a0 1");
+
+        assertThat(result.deterministic()).isTrue();
+        assertThat(result.yield().quantity()).isEqualByComparingTo("1");
+        assertThat(result.yield().unit()).isEqualTo(RecipeYieldUnit.SERVING);
+    }
 }

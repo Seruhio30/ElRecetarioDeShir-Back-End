@@ -44,7 +44,9 @@ public final class RecipeYieldNormalizer {
         }
 
         String display = rawValue.trim();
-        String value = extractValue(display);
+        String parsingValue = display.replaceAll("(?U)\\s+", " ").trim();
+        boolean labeledServings = LABEL.matcher(parsingValue).matches();
+        String value = extractValue(parsingValue);
 
         if (value.isBlank()) {
             warnings.add("Yield value is missing.");
@@ -161,7 +163,7 @@ public final class RecipeYieldNormalizer {
                             decimal(simple.group(1)),
                             null,
                             null,
-                            null,
+                            labeledServings ? RecipeYieldUnit.SERVING : null,
                             display),
                     warnings,
                     true);
