@@ -141,4 +141,15 @@ class RecipeShoppingCalculatorTests {
                 recipe, 20, BigDecimal.ZERO))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void rejectsInvalidManualBaseServings() {
+        var recipe = recipe();
+
+        for (String value : new String[]{"0.001", "1.5", "-1", "10001"}) {
+            assertThatThrownBy(() -> calculator.calculate(
+                    recipe, 20, new BigDecimal(value)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
 }

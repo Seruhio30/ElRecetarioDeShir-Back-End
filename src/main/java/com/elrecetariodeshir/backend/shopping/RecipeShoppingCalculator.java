@@ -52,8 +52,11 @@ public final class RecipeShoppingCalculator {
 
     private BigDecimal resolveBase(Recipe recipe, BigDecimal confirmed) {
         if (confirmed != null) {
-            if (confirmed.signum() <= 0) {
-                throw new IllegalArgumentException("Base servings must be positive.");
+            if (confirmed.compareTo(BigDecimal.ONE) < 0
+                    || confirmed.compareTo(BigDecimal.valueOf(10000)) > 0
+                    || confirmed.stripTrailingZeros().scale() > 0) {
+                throw new IllegalArgumentException(
+                        "Confirmed base servings must be a whole number between 1 and 10000.");
             }
             return confirmed;
         }
