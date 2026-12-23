@@ -13,7 +13,8 @@ public record RecipeShoppingPlan(
         BigDecimal scaleFactor,
         String yieldDisplay,
         Status status,
-        List<Ingredient> ingredients) {
+        List<Ingredient> ingredients,
+        List<ConsolidatedIngredient> consolidatedIngredients) {
 
     public enum Status {
         READY,
@@ -33,5 +34,20 @@ public record RecipeShoppingPlan(
             RecipeIngredientUnit requiredUnit,
             String notes,
             List<String> warnings) {
+    }
+
+    public record ConsolidatedIngredient(
+            String name,
+            BigDecimal requiredQuantity,
+            BigDecimal requiredQuantityMax,
+            RecipeIngredientUnit requiredUnit,
+            String notes,
+            List<Integer> sourcePositions,
+            List<String> warnings) {
+
+        public ConsolidatedIngredient {
+            sourcePositions = List.copyOf(sourcePositions);
+            warnings = List.copyOf(warnings);
+        }
     }
 }
