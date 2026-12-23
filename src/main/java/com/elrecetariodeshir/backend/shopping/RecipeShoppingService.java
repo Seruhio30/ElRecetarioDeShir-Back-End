@@ -31,15 +31,6 @@ public class RecipeShoppingService {
             throw new AdminRecipeNotFoundException();
         }
 
-        if (baseServings != null
-                && (baseServings.scale() > 3
-                    || baseServings.scale() < -4
-                    || baseServings.compareTo(new BigDecimal("0.001")) < 0
-                    || baseServings.compareTo(new BigDecimal("10000")) > 0)) {
-            throw new AdminRecipeValidationException(
-                    "Invalid base servings.");
-        }
-
         Recipe recipe = recipeRepository.findById(recipeId)
                 .orElseThrow(AdminRecipeNotFoundException::new);
 
