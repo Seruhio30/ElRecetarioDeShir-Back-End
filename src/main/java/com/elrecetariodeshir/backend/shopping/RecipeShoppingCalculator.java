@@ -26,7 +26,7 @@ public final class RecipeShoppingCalculator {
             return new RecipeShoppingPlan(
                     recipe.getId(), recipe.getName(), people,
                     null, null, recipe.getYieldDisplay(),
-                    RecipeShoppingPlan.Status.BASE_SERVINGS_REQUIRED, List.of());
+                    RecipeShoppingPlan.Status.BASE_SERVINGS_REQUIRED, List.of(), List.of());
         }
 
         BigDecimal target = BigDecimal.valueOf(people);
@@ -47,7 +47,8 @@ public final class RecipeShoppingCalculator {
                 review
                         ? RecipeShoppingPlan.Status.INGREDIENT_REVIEW_REQUIRED
                         : RecipeShoppingPlan.Status.READY,
-                ingredients);
+                ingredients,
+                RecipeShoppingConsolidator.consolidate(ingredients));
     }
 
     private BigDecimal resolveBase(Recipe recipe, BigDecimal confirmed) {

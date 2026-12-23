@@ -145,4 +145,35 @@ class RecipeShoppingControllerTests {
 
         return repository.saveAndFlush(recipe);
     }
+
+    @Test
+    void returnsDetailedAndConsolidatedIngredients() throws Exception {
+        Recipe recipe = fixture(true);
+
+        recipe.addIngredient(new RecipeIngredient(
+                1,
+                "Harina",
+                new BigDecimal("100"),
+                null,
+                RecipeIngredientUnit.GRAM,
+                null,
+                "100 g Harina"));
+
+        repository.saveAndFlush(recipe);
+
+        mockMvc.perform(get("/api/admin/recipes/{id}/shopping-list", recipe.getId())
+                        .with(user("sergio").authorities(() -> "ADMIN"))
+                        .param("people", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ingredients.length()").value(2))
+                .andExpect(jsonPath("$.consolidatedIngredients.length()").value(1))
+                .andExpect(jsonPath("$.consolidatedIngredients[0].name")
+                        .value("Harina"))
+                .andExpect(jsonPath("$.consolidatedIngredients[0].requiredQuantity")
+                        .value(3000))
+                .andExpect(jsonPath("$.consolidatedIngredients[0].requiredUnit")
+                        .value("GRAM"))
+                .andExpect(jsonPath("$.consolidatedIngredients[0].sourcePositions.length()")
+                        .value(2));
+    }
 }
